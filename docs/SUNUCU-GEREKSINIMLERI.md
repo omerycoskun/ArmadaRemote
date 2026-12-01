@@ -85,7 +85,7 @@ Node.js'i Ubuntu 24.04'ün `nodejs` paketinden kurmayın; 18 serisi gelir. 24 LT
 
 **Düzeltme:** Önceki uzun raporlarda aktarma aralığı yalnızca UDP yazılmıştı. İstemci aktarmayı TCP ile ister (`libs/turn/src/client/mod.rs`, `PROTO_TCP`), coturn'a da TCP ile bağlanır. Bu yüzden **aralıkta TCP zorunludur**. Mevcut istemci UDP portlarını kullanmaz; UDP aktarma ileride eklenirse gerekir.
 
-Aralık daraltılabilir; `turnserver.conf`, ufw ve modem/bulut kuralları aynı olmalıdır. Eski Oracle kurulumunda coturn'un `min-port` ayarına uymadığı görülmüştü. Kurulumda **gerçekte verilen aktarma portu loglardan doğrulanmalıdır**; tüm portları açmak çözüm değildir.
+Aralık daraltılabilir; `turnserver.conf`, ufw ve modem/bulut kuralları aynı olmalıdır. Eski aktarma kurulumunda coturn'un `min-port` ayarına uymadığı görülmüştü. Kurulumda **gerçekte verilen aktarma portu loglardan doğrulanmalıdır**; tüm portları açmak çözüm değildir.
 
 - **DNS:** `api.`, `signal.` ve `turn.` alt alan adları için A kaydı. Sunucu IPv6 için yapılandırılmadıysa AAAA kaydı eklenmemelidir.
 - **Sertifika:** Üç ad için de geçerli TLS sertifikası gerekir. İstemci, sinyal bağlantısında sertifikayı doğrular.
@@ -114,7 +114,7 @@ Destek ve Müşteri exe'lerini `scripts\build-portable.bat` üretir; çıktıyı
 | Değişken | Amaç | Tanımlanmazsa |
 |---|---|---|
 | `ARMADA_API_URL` | Sunucu listesi adresi (sonunda `/` ile) | `api.hoptodesk.com` kullanılır |
-| `ARMADA_TURN_SERVER` | `HOST:PORT:KULLANICI:PAROLA` | Yalnızca API'deki TURN listesi kullanılır |
+| `ARMADA_TURN_SERVER` | İsteğe bağlı; `HOST:PORT:KULLANICI:PAROLA`. Parola exe'ye gömülür (K3) | API'deki tüm TURN sunucuları aynı anda denenir |
 | `ARMADA_UPDATE_WIN64` / `WIN32` / `ARM64` | Güncelleme dosyası adresi | HopToDesk adresi kullanılır (K4) |
 | `ARMADA_DASHBOARD_URL` / `ARMADA_DASHBOARD_WS` | Yönetim paneli adresleri | HopToDesk adresi kullanılır |
 
@@ -132,7 +132,7 @@ Yönetim paneli (`dashboard.`) ve güncelleme (`download.`) sunucuları pakette 
 | K4 | **Güncelleme dosyası imzası doğrulanmadan yönetici yetkisiyle çalıştırılıyor** (`src/ui.rs`, `run_temp_update`). Varsayılan adres HopToDesk'e ait. | İmza doğrulaması eklenene kadar güncellemeyi kapatmak; exe'leri imzalamak |
 | K5 | **Kapasite 12 aktarma tahsisiyle sınırlı.** `user-quota=12` kullanıcı başınadır ve herkes `armada` kullanıcısını paylaşıyor. | Kullanıcıları ayırmak veya kotayı yük testine göre belirlemek; toplam kotayı ve bant genişliğini de sınırlamak |
 
-Eski Oracle TURN sunucusunun parolası geçmişte exe'ye gömülmüştü ve güvenlik duvarı geniş açılmıştı. Sunucu hâlâ açıksa **parola hemen değiştirilmeli, portlar daraltılmalı** veya sunucu kapatılmalıdır.
+Eski Oracle TURN sunucusu **güncel kaynak kodda kullanılmıyor**. Ancak parolası eski exe'lere gömülmüştü ve güvenlik duvarı geniş açılmıştı. Eski exe'ler yenileriyle değiştirilmelidir. Sunucu hâlâ açıksa **parola hemen değiştirilmeli, portlar daraltılmalı** veya sunucu kapatılmalıdır.
 
 ### Yüksek: kurulumu veya işletimi engeller
 
