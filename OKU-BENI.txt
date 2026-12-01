@@ -1,0 +1,21 @@
+ArmadaRemote — Kullanım
+=======================
+
+İKİ DOSYA
+---------
+  ArmadaRemote-Destek.exe   → Destek ekibiniz
+  ArmadaRemote-Musteri.exe  → Web sitesi / müşteri
+
+KULLANIM
+--------
+  1. EXE'yi çift tıklayın (kurulum ekranı YOK)
+  2. İlk açılışta dosyalar hazırlanır, masaüstü kısayolu oluşur
+  3. Uygulama açılır
+  4. Sonraki kullanımlarda masaüstü kısayolunu kullanın
+
+  Bat dosyası, sciter.dll veya Program Files kurulumu gerekmez.
+  Yönetici izni (UAC) istenmez.
+
+GELİŞTİRİCİ
+-----------
+  scripts\build-portable.bat → dist\ ve masaüstüne kopyalar

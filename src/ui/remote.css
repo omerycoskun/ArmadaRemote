@@ -1,0 +1,54 @@
+body {
+    margin: 0;
+    color: black;
+    overflow: scroll-indicator;
+}
+
+div#video-wrapper {
+    size: *;
+    background: #0F172A;
+}
+
+video#handler {
+    behavior: native-remote video;
+    size: *;
+    margin: *;
+    foreground-size: contain;
+}
+
+div#quality-monitor {
+    top: 20px;
+    right: 20px;
+    background: rgba(15, 23, 42, 0.85);
+    padding: 8px 12px;
+    min-width: 150px;
+    color: #F1F5F9;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    font-size: 0.85em;
+}
+
+
+img#cursor {
+    position: absolute;
+    display: none;
+    /* Uzak imleç gostergesi fare olaylarini YUTMASIN; aksi halde imleç gorunur
+       oldugunda tiklama/mouse-up bu elemana gidip video'ya ulasmiyor (suruekleme
+       takiliyor, tiklamalar yutuluyor). */
+    pointer-events: none;
+    //opacity: 0.66,
+    //transform: scale(0.8);
+}
+
+
+.goup {
+  transform: rotate(90deg);
+}
+
+table#remote-folder-view {
+    context-menu: selector(menu#remote-folder-view);
+}
+
+table#local-folder-view {
+    context-menu: selector(menu#local-folder-view);
+}

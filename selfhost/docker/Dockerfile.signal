@@ -1,0 +1,10 @@
+# ArmadaRemote sinyal sunucusu — minimal Node imaji
+FROM node:20-alpine
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev
+COPY server.js ./
+USER node
+EXPOSE 21118
+ENV SIGNAL_HOST=0.0.0.0 SIGNAL_PORT=21118
+CMD ["node", "server.js"]

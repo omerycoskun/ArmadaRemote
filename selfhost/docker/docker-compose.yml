@@ -1,0 +1,57 @@
+# ArmadaRemote — tek komutla tum self-host altyapisi (signal + coturn + nginx)
+# Kullanim:
+#   1) ../.env.example -> .env kopyalayin, DOMAIN ve TURN_PASSWORD doldurun
+#   2) ../api/api.json ve ../nginx/ icindeki domain'leri kendinize gore duzenleyin
+#   3) docker compose up -d
+#
+# NOT: TURN/coturn host aginda (network_mode: host) calisir cunku genis UDP port
+# araligi (49152-65535) ve dis-IP esleme gerektirir. Bu ozellik Linux host'ta calisir.
+# Windows'ta coturn'u dogrudan (native) kurmak daha saglamdir.
+
+services:
+  signal:
+    build:
+      context: ../signal-server
+      dockerfile: ../docker/Dockerfile.signal
+    container_name: armada-signal
+    restart: always
+    environment:
+      - SIGNAL_HOST=0.0.0.0
+      - SIGNAL_PORT=21118
+    expose:
+      - "21118"
+    networks: [armada]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:21118/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  nginx:
+    image: nginx:stable
+    container_name: armada-nginx
+    restart: always
+    depends_on: [signal]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../nginx/armadaremote.conf:/etc/nginx/conf.d/armadaremote.conf:ro
+      - ../api:/var/www/armada-api:ro
+      - ./letsencrypt:/etc/letsencrypt
+      - ./certbot-www:/var/www/certbot
+    networks: [armada]
+
+  coturn:
+    image: coturn/coturn:latest
+    container_name: armada-coturn
+    restart: always
+    network_mode: host   # genis UDP araligi + external-ip icin
+    volumes:
+      - ../coturn/turnserver.conf:/etc/turnserver.conf:ro
+      - ./letsencrypt:/etc/letsencrypt:ro
+    command: ["-c", "/etc/turnserver.conf"]
+
+networks:
+  armada:
+    driver: bridge

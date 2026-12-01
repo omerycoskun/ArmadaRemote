@@ -1,0 +1,6 @@
+# Linux sunucuda calisan dosyalar LF, Windows betikleri CRLF olmali
+*.sh text eol=lf
+*.service text eol=lf
+selfhost/**/*.conf text eol=lf
+selfhost/docker/* text eol=lf
+*.bat text eol=crlf

@@ -1,0 +1,68 @@
+var setupVisible = false;
+
+class Launcher: Reactor.Component {
+    function render() {
+        return <div .launcher>
+            <div .launcher-header>
+                <div .launcher-logo />
+                <div .launcher-title>ArmadaRemote</div>
+            </div>
+            <div .launcher-subtitle>Ne yapmak istiyorsunuz?</div>
+            <div .mode-cards>
+                <div .mode-card .support tabindex="0" title="Destek ekibi — uzaktan bağlan">
+                    <div .mode-icon>🛠</div>
+                    <div .mode-name>Destek Ekibi</div>
+                    <div .mode-desc>Müşteri ID'si girerek uzaktan bağlanın</div>
+                </div>
+                <div .mode-card .customer tabindex="0" title="Müşteri — ID paylaş">
+                    <div .mode-icon>👤</div>
+                    <div .mode-name>Müşteri</div>
+                    <div .mode-desc>ID ve şifrenizi destek ekibine verin</div>
+                </div>
+            </div>
+            <div .launcher-footer>
+                {!handler.is_installed() ?
+                    <button .link-btn #install-btn title="Bilgisayara kalıcı kurulum">Kalıcı Kurulum</button> : ""}
+            </div>
+            {setupVisible ?
+                <div .setup-overlay>
+                    <div .spinner-text>Hazırlanıyor...</div>
+                    <div .spinner-sub>Lütfen bekleyin</div>
+                    <progress indeterminate />
+                </div> : ""}
+        </div>;
+    }
+
+    event click $(.mode-card.support), $(.mode-card.support:focus) {
+        this.pickMode("support");
+    }
+
+    event click $(.mode-card.customer), $(.mode-card.customer:focus) {
+        this.pickMode("customer");
+    }
+
+    event click $(#install-btn) {
+        setupVisible = true;
+        this.update();
+        handler.launch_mode("install");
+    }
+
+    function pickMode(mode) {
+        setupVisible = true;
+        this.update();
+        handler.launch_mode(mode);
+    }
+}
+
+$(body).content(<Launcher />);
+
+function self.ready() {
+    centerize(scaleIt(520), scaleIt(480));
+    view.windowResizable = false;
+    view.windowMaximizable = false;
+    handler.bring_to_front();
+}
+
+function self.closing() {
+    return true;
+}

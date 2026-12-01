@@ -1,0 +1,33 @@
+# ArmadaRemote sinyal sunucusu — systemd birimi
+# Kurulum:
+#   sudo cp -r selfhost/signal-server /opt/armada-signal
+#   cd /opt/armada-signal && npm install --omit=dev
+#   sudo useradd -r -s /usr/sbin/nologin armada || true
+#   sudo chown -R armada:armada /opt/armada-signal
+#   sudo cp selfhost/systemd/armada-signal.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now armada-signal
+[Unit]
+Description=ArmadaRemote Signal (rendezvous) Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=armada
+Group=armada
+WorkingDirectory=/opt/armada-signal
+Environment=SIGNAL_HOST=127.0.0.1
+Environment=SIGNAL_PORT=21118
+ExecStart=/usr/bin/node /opt/armada-signal/server.js
+Restart=always
+RestartSec=3
+# Sertlestirme
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/armada-signal
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

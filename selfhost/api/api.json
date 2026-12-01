@@ -1,0 +1,27 @@
+{
+  "_comment": "ArmadaRemote istemci yapilandirmasi. Istemci bu JSON'u ya self-host API'nizden (custom-api-url / ARMADA_API_URL) ceker ya da yerel olarak %APPDATA%\\ArmadaRemote\\config\\api.json dosyasindan okur (yerel dosya onceliklidir). port alanlari STRING olmalidir. 'rendezvous' (duz ws) anahtari BILEREK yok; sadece TLS'li 'rendezvousssl' kullaniliyor.",
+
+  "rendezvousssl": {
+    "host": "signal.KENDI-DOMAININIZ.com",
+    "port": "443"
+  },
+
+  "avatar": "",
+
+  "turnservers": [
+    {
+      "protocol": "turn",
+      "host": "turn.KENDI-DOMAININIZ.com",
+      "port": "3478",
+      "username": "armada",
+      "password": "BURAYA_GUCLU_TURN_PAROLASI"
+    },
+    {
+      "protocol": "turn-tls",
+      "host": "turn.KENDI-DOMAININIZ.com",
+      "port": "5349",
+      "username": "armada",
+      "password": "BURAYA_GUCLU_TURN_PAROLASI"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+<html>
+<head>
+    <style>
+        @import url(common.css);
+
+        body {
+            background: #F0F4F8;
+            overflow: hidden;
+        }
+
+        .launcher {
+            size: *;
+            flow: vertical;
+            horizontal-align: center;
+            vertical-align: middle;
+            padding: 28px 32px;
+            border-spacing: 18px;
+        }
+
+        .launcher-header {
+            flow: horizontal;
+            horizontal-align: center;
+            vertical-align: middle;
+            border-spacing: 14px;
+        }
+
+        .launcher-logo {
+            width: 56px;
+            height: 84px;
+            background: url(armada-logo.png);
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .launcher-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #DC2626;
+            letter-spacing: 0.5px;
+        }
+
+        .launcher-subtitle {
+            text-align: center;
+            color: #475569;
+            font-size: 1.05em;
+            margin-top: -8px;
+        }
+
+        .mode-cards {
+            flow: horizontal;
+            horizontal-align: center;
+            border-spacing: 16px;
+            margin-top: 8px;
+        }
+
+        .mode-card {
+            width: 210px;
+            padding: 22px 18px;
+            border-radius: 14px;
+            background: white;
+            border: 2px solid #E2E8F0;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .mode-card:hover {
+            border-color: #DC2626;
+            box-shadow: 0 8px 24px rgba(220, 38, 38, 0.12);
+        }
+
+        .mode-card.customer:hover {
+            border-color: #991B1B;
+        }
+
+        .mode-icon {
+            font-size: 2.4em;
+            margin-bottom: 8px;
+        }
+
+        .mode-name {
+            font-size: 1.15em;
+            font-weight: bold;
+            color: #111827;
+            margin-bottom: 6px;
+        }
+
+        .mode-desc {
+            font-size: 0.88em;
+            color: #64748B;
+            line-height: 1.35;
+        }
+
+        .mode-card.support .mode-name { color: #DC2626; }
+        .mode-card.customer .mode-name { color: #991B1B; }
+
+        .launcher-footer {
+            flow: horizontal;
+            horizontal-align: center;
+            border-spacing: 12px;
+            margin-top: 4px;
+        }
+
+        .link-btn {
+            background: transparent;
+            border: none;
+            color: #64748B;
+            font-size: 0.9em;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+        }
+
+        .link-btn:hover {
+            color: #DC2626;
+            background: #FEE2E2;
+        }
+
+        .setup-overlay {
+            position: absolute;
+            size: *;
+            background: rgba(240, 244, 248, 0.95);
+            flow: vertical;
+            horizontal-align: center;
+            vertical-align: middle;
+            border-spacing: 16px;
+        }
+
+        .setup-overlay .spinner-text {
+            font-size: 1.1em;
+            color: #111827;
+            font-weight: bold;
+        }
+
+        .setup-overlay .spinner-sub {
+            color: #64748B;
+            font-size: 0.95em;
+        }
+
+        progress {
+            width: 280px;
+            height: 6px;
+        }
+    </style>
+    <script type="text/tiscript">
+        include "common.tis";
+        include "launcher.tis";
+    </script>
+</head>
+<body></body>
+</html>

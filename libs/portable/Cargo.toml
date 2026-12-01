@@ -1,0 +1,30 @@
+[package]
+name = "armadaremote-portable-packer"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+[features]
+destek = []
+musteri = []
+
+[[bin]]
+name = "ArmadaRemote-Destek"
+path = "src/main.rs"
+required-features = ["destek"]
+
+[[bin]]
+name = "ArmadaRemote-Musteri"
+path = "src/main.rs"
+required-features = ["musteri"]
+
+[build-dependencies]
+embed-resource = "1.7"
+
+[dependencies]
+brotli = "3.3.4"
+dirs = "4.0.0"
+md5 = "0.7.0"
+winapi = { version = "0.3", features = ["winuser", "synchapi", "errhandlingapi", "winerror"] }
+
+[workspace]

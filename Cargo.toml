@@ -1,0 +1,153 @@
+[package]
+name = "armadaremote"
+version = "1.46.1"
+authors = ["Armada Yazılım <info@armada.com.tr>"]
+edition = "2021"
+build = "build.rs"
+description = "ArmadaRemote — Windows uzaktan destek istemcisi."
+default-run = "ArmadaRemote"
+rust-version = "1.75"
+
+[[bin]]
+name = "ArmadaRemote"
+path = "src/main.rs"
+
+[lib]
+name = "libarmadaremote"
+crate-type = ["rlib"]
+
+[features]
+inline = []
+packui = []
+standalone = []
+cli = []
+use_dasp = ["dasp"]
+default = ["use_dasp"]
+hwcodec = ["scrap/hwcodec"]
+
+[dependencies]
+async-trait = "0.1"
+scrap = { path = "libs/scrap" }
+hbb_common = { path = "libs/hbb_common" }
+serde_derive = "1.0"
+serde = "1.0"
+serde_json = { version = "1.0", features = ["preserve_order"] }
+serde_repr = "0.1"
+cfg-if = "1.0"
+lazy_static = "1.4"
+sha2 = "0.10"
+repng = "0.2"
+parity-tokio-ipc = { git = "https://github.com/rustdesk-org/parity-tokio-ipc" }
+magnum-opus = { path = "libs/magnum-opus" }
+dasp = { version = "0.11", features = ["signal", "interpolate-linear", "interpolate"], optional = true }
+uuid = { version = "1.3", features = ["v4"] }
+clap = "4.2"
+rpassword = "7.2"
+num_cpus = "1.15"
+bytes = { version = "1.4", features = ["serde"] }
+default-net = "0.14"
+wol-rs = "1.0"
+errno = "0.3"
+rdev = { git = "https://github.com/rustdesk-org/rdev" }
+url = { version = "=2.4.0", features = ["serde"] }
+crossbeam-queue = "0.3"
+hex = "0.4.3"
+chrono = "0.4.41"
+cidr-utils = "0.5"
+soketto = "0.7"
+turn = { path = "libs/turn" }
+tokio-rustls = "0.24"
+webpki-roots = "0.26.7"
+webrtc-util = "0.7"
+futures = "0.3"
+fon = "0.6"
+shutdown_hooks = "0.1"
+totp-rs = { version = "5.4", default-features = false, features = ["gen_secret", "otpauth"] }
+tokio-socks = { git = "https://github.com/rustdesk-org/tokio-socks" }
+ringbuf = "0.3"
+open = "5.0"
+# ArmadaRemote: UPnP (IGD) ile musteri modeminde port acip dogrudan (P2P)
+# baglanti basari oranini artirmak icin — relay'e dusmeyi azaltir.
+igd = "0.12"
+
+[target.'cfg(windows)'.dependencies]
+cpal = { git = "https://github.com/rustdesk-org/cpal", branch = "osx-screencapturekit" }
+tokio-tungstenite = { version = "^0.21.0", features = ["native-tls"] }
+native-tls = { version = "=0.2.11", features = ["alpn"] }
+mac_address = "1.1"
+sciter-rs = { git = "https://github.com/open-trade/rust-sciter", branch = "dyn" }
+sys-locale = "0.3"
+enigo = { path = "libs/enigo", features = ["with_serde"] }
+clipboard = { path = "libs/clipboard" }
+ctrlc = "3.2"
+arboard = { git = "https://github.com/rustdesk-org/arboard" }
+clipboard-master = { git = "https://github.com/rustdesk-org/clipboard-master" }
+system_shutdown = "4.0"
+qrcode-generator = "4.1"
+portable-pty = "0.8"
+vt100 = "0.15"
+tray-icon = { git = "https://github.com/tauri-apps/tray-icon" }
+tao = { git = "https://github.com/rustdesk-org/tao", branch = "dev" }
+image = "=0.24.7"
+wallpaper = { git = "https://github.com/rustdesk-org/wallpaper.rs" }
+tiny-skia = "0.11"
+softbuffer = "0.4"
+fontdb = "0.23"
+bytemuck = "1.23"
+ttf-parser = "0.25"
+reqwest = { git = "https://github.com/rustdesk-org/reqwest", features = ["blocking", "socks", "json", "native-tls", "gzip", "multipart"], default-features = false }
+winapi = { version = "0.3", features = [
+    "winuser", "dwmapi", "wincrypt", "devguid", "setupapi", "cguid", "ioapiset",
+    "tlhelp32", "shellapi", "minwinbase", "securitybaseapi", "ole2", "wincon",
+    "processenv", "fileapi",
+] }
+windows = { version = "0.61.1", features = [
+    "Win32", "Win32_System", "Win32_System_Diagnostics", "Win32_System_Threading",
+    "Win32_System_Diagnostics_ToolHelp", "Win32_Graphics_Gdi", "Win32_System_WinRT",
+    "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_Touch",
+    "Win32_UI_Input", "Win32_Devices_HumanInterfaceDevice",
+] }
+winreg = "0.50"
+windows-service = "0.6"
+virtual_display = { path = "libs/virtual_display" }
+impersonate_system = { git = "https://github.com/rustdesk-org/impersonate-system" }
+shared_memory = "0.12"
+nt_version = "0.1.3"
+runas = "1.2"
+
+[workspace]
+members = ["libs/scrap", "libs/hbb_common", "libs/enigo", "libs/clipboard", "libs/virtual_display", "libs/stun", "libs/turn", "libs/magnum-opus", "libs/privacyhelper"]
+exclude = ["vdi/host", "examples/custom_plugin"]
+
+[patch.crates-io]
+stun = { path = "libs/stun" }
+
+[package.metadata.winres]
+LegalCopyright = "Copyright © 2026 Armada Yazılım"
+ProductName = "ArmadaRemote"
+FileDescription = "ArmadaRemote Uzaktan Destek"
+CompanyName = "Armada Yazılım"
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+winapi = { version = "0.3", features = ["winnt", "pdh", "synchapi"] }
+
+[build-dependencies]
+cc = "1.0"
+hbb_common = { path = "libs/hbb_common" }
+os-version = "0.2"
+
+[dev-dependencies]
+hound = "3.5"
+
+[profile.dev]
+debug = false
+incremental = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = 3
+rpath = true

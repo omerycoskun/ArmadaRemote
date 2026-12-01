@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="katman_2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1079 1079">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #DC2626;
+      }
+
+      .cls-2 {
+        fill: #000228;
+      }
+    </style>
+  </defs>
+  <g id="katman_1">
+    <g>
+      <polygon class="cls-1" points="561.08 453.36 302.12 453.36 0 453.36 0 776.88 302.12 776.88 302.12 1079 626 1079 626 453.36 561.08 453.36"/>
+      <polygon class="cls-2" points="820.04 0 0 0 0 258.96 820.04 258.96 820.04 1079 1079 1079 1079 258.96 1079 0 820.04 0"/>
+    </g>
+  </g>
+</svg>
