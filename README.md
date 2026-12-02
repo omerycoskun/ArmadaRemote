@@ -1,39 +1,39 @@
 # ArmadaRemote
 
-Armada Yazılım müşterilerine teknik destek vermek için kullanılan **Windows-only** uzak masaüstü istemcisi.
+Armada Yazılım'ın müşterilerine uzaktan destek vermek için kullandığı Windows uygulaması. Açık kaynaklı HopToDesk/RustDesk (v1.46.1) üzerine geliştirilmiştir.
 
-HopToDesk v1.46.1 fork. Repodaki kod, şu an kullanılan exe'lerin (20 Ağustos 2026) kodudur; bağlantılar HopToDesk sunucuları üzerinden kurulur.
+Bu repodaki kod, kullanımdaki **ArmadaRemote-Destek.exe** ve **ArmadaRemote-Musteri.exe** dosyalarının kodudur (sürüm 1.46.1).
 
 ## Özellikler
 
-- Hızlı native ekran yakalama (Rust + DXGI, release `opt-level = 3`)
-- Quick Support: müşteriye sadece ID + şifre
-- Dosya transferi, pano, çoklu ekran
-- Varsayılan dil: Türkçe
+- Ekran paylaşımı ve uzaktan kontrol (DXGI; VP8/VP9, ekran kartıyla H.264/H.265)
+- Müşteri tarafında yalnızca ID ve parola
+- Dosya aktarımı, pano paylaşımı, çoklu ekran
+- Uçtan uca oturum şifrelemesi, iki adımlı doğrulama
+- Türkçe arayüz
 
-## Yazılım ekibi için
+## Belgeler
 
-- **Sunucu gereksinimleri, teknolojiler ve açık bulgular:** [docs/SUNUCU-GEREKSINIMLERI.md](docs/SUNUCU-GEREKSINIMLERI.md)
-- Sunucu kurulum dosyaları (taslak, canlıda test edilmedi): [selfhost/](selfhost/README.md)
-- Gerçek parola, sertifika veya `.env` dosyası **commit edilmemelidir**.
+- [Teknik durum ve sunucu gereksinimleri](docs/SUNUCU-GEREKSINIMLERI.md)
+- [Kendi sunucu paketi (`selfhost/`)](selfhost/README.md)
 
-## Çalıştırma
+## Kullanım
 
-| Rol | Komut |
-|-----|--------|
-| Destek | `ArmadaRemote-Destek-Baslat.bat` veya `dist\ArmadaRemote.exe` |
-| Müşteri | `ArmadaRemote-Musteri-Baslat.bat` veya `dist\ArmadaRemote.exe --qs` |
+| Dosya | Kullanan |
+|---|---|
+| `ArmadaRemote-Destek.exe` | Destek ekibi |
+| `ArmadaRemote-Musteri.exe` | Müşteri |
+
+Kurulum gerekmez. Program açılışta yönetici izni (UAC) ister. Rol, exe'nin adından belirlenir.
 
 ## Derleme
 
 ```bat
-scripts\build-windows-release.bat
+scripts\build-portable.bat
 ```
 
-Çıktı: `dist\ArmadaRemote.exe` + `dist\sciter.dll`
-
-Detay: `OKU-BENI.txt`
+`dist\` klasörüne `ArmadaRemote-Destek.exe` ve `ArmadaRemote-Musteri.exe` dosyalarını üretir ve masaüstüne kopyalar. Derleme ortamı ve gereken araçlar [docs/SUNUCU-GEREKSINIMLERI.md](docs/SUNUCU-GEREKSINIMLERI.md) belgesinin 6. bölümündedir.
 
 ## Lisans
 
-AGPL-3.0
+AGPL-3.0. `sciter.dll`, Terra Informatica'nın ayrı lisanslı bir bileşenidir ve bu repoda yer almaz.

@@ -14,7 +14,7 @@ KULLANIM
   4. Sonraki kullanımlarda masaüstü kısayolunu kullanın
 
   Bat dosyası, sciter.dll veya Program Files kurulumu gerekmez.
-  Yönetici izni (UAC) istenmez.
+  Program açılışta yönetici izni (UAC) ister.
 
 GELİŞTİRİCİ
 -----------
