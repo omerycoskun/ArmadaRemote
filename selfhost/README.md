@@ -185,4 +185,4 @@ Sonra iki test makinesinde ArmadaRemote'u açıp bir bağlantı kurun. Sunucu lo
 4. api.json ve turnserver.conf parolaları **gizli**; versiyon kontrolüne koymayın.
 5. Otomatik güvenlik güncellemeleri: `sudo apt install unattended-upgrades`.
 
-Ayrıntılı bulgular ve mimari için kök dizindeki **`RAPOR-ArmadaRemote.md`** dosyasına bakın.
+Ayrıntılı bulgular ve mimari için **`docs/SUNUCU-GEREKSINIMLERI.md`** dosyasına bakın.

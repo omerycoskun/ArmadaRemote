@@ -41,3 +41,7 @@ node_modules/
 *.p12
 /selfhost/docker/letsencrypt/
 /selfhost/docker/certbot-www/
+
+# Eski iç raporlar (repoda tutulmuyor)
+/RAPOR-ArmadaRemote.md
+/HAZIRLIK-RAPORU-ArmadaRemote.md
