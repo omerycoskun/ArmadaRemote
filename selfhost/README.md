@@ -1,5 +1,8 @@
 # ArmadaRemote — Kendi Sunucumuza Taşıma Kılavuzu (Self-Host)
 
+> **Not (2 Aralık 2026):** Bu belge taslak bir kurulum kılavuzudur ve henüz gerçek bir sunucuda denenmemiştir. Güncel ve çalışan exe'lerin koduna göre yapılmış değerlendirme `docs/SUNUCU-GEREKSINIMLERI.md` dosyasındadır; çeliştiği yerde o belge esas alınmalıdır.
+
+
 Bu klasör, ArmadaRemote'u **hiçbir üçüncü taraf (HopToDesk / Cloudflare / yurt dışı)
 sunucuya bağımlı olmadan**, tamamen kendi kontrolünüzdeki bir sunucuda çalıştırmak için
 gereken **her şeyi** içerir: sinyal sunucusu, TURN relay, API, reverse proxy, güvenlik
@@ -44,7 +47,7 @@ native ve stabildir). Windows'ta da çalışır ama coturn/otomasyon Linux'ta da
 **Ağ (kritik — ofis senaryosu):**
 - Sunucuya **sabit iç IP** verin (DHCP rezervasyonu veya statik).
 - Modem/router'da **port yönlendirme (NAT)**: dış → sunucu iç IP:
-  `80/tcp, 443/tcp, 3478/tcp+udp, 5349/tcp+udp, 49152-65535/udp`
+  `80/tcp, 443/tcp, 3478/tcp, 5349/tcp, 49152-65535/tcp` (istemci aktarmada yalnızca TCP kullanır)
 - **Sabit genel IP** (ISP'den statik IP) **şiddetle önerilir**. Yoksa **DDNS** kullanın
   (ör. bir dinamik DNS servisi), fakat statik IP en sağlamıdır.
 - Kesintisiz güç (UPS) ve yedek internet, 7/24 erişim için önemlidir.
@@ -128,15 +131,17 @@ sudo cp -r selfhost/scripts /opt/armada-scripts
 
 İstemci artık tüm adresleri **derleme anında** ortam değişkenlerinden alır. İki yol:
 
-**A) Önerilen — adresleri binary'ye göm:** `selfhost/build/build-selfhost.bat` içindeki
-`DOMAIN` ve `TURN_PASSWORD` değerlerini doldurup çalıştırın. Üretilen `ArmadaRemote.exe`
-içinde hiçbir hoptodesk.com adresi kalmaz.
+**A) Önerilen — API adresini exe'ye göm:** Aynı komut penceresinde
+`set ARMADA_API_URL=https://api.<alan-adı>/` tanımlayıp `scripts\build-portable.bat` çalıştırın.
+`build-selfhost.bat` şu an Destek/Müşteri exe'lerini üretmiyor ve TURN parolasını exe'ye gömüyor (K9).
+Güncelleme ve panel adresleri HopToDesk'te kalır; ayrıntı `docs/SUNUCU-GEREKSINIMLERI.md` Bölüm 3.
 
 **B) Alternatif — yerel api.json dağıt:** `selfhost/api/api.json` dosyasını
-`%APPDATA%\ArmadaRemote\config\api.json` konumuna kopyalayın; istemci onu (uzak API'den
-önce) okur. Adres değişikliği için yeniden derleme gerekmez.
+`%APPDATA%\ArmadaRemote-Destek\config\api.json` ve `%APPDATA%\ArmadaRemote-Musteri\config\api.json`
+konumlarına kopyalayın; istemci onu uzak API'den önce okur. Yeniden derleme gerekmez, ancak
+**iki taraf da** aynı sunucuyu kullanmalıdır; bu yüzden pilot için uygundur.
 
-> En sağlam sonuç: **A + B birlikte** (binary de gömülü, dağıtımda api.json da var).
+> Canlı geçiş için A önerilir. `ARMADA_TURN_SERVER` kullanmayın; TURN bilgisi `api.json` içindedir.
 
 ---
 

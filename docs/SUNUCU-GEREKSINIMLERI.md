@@ -1,34 +1,57 @@
 # ArmadaRemote: Sunucu Gereksinimleri ve Teknik İnceleme
 
-Hazırlanma tarihi: 1 Aralık 2026. Hedef kitle: yazılım ve sistem ekibi.
+Sürüm 2, 2 Aralık 2026. Hedef kitle: yazılım ve sistem ekibi. Bu sürüm, şu an kullanılan ve çalışan exe'lerin koduna göre yeniden değerlendirilmiştir.
 
 ## 1. Özet ve mevcut durum
 
-ArmadaRemote, müşterilerimize uzaktan destek vermek için kullandığımız Windows uygulamasıdır (HopToDesk/RustDesk türevi). Amaç, bağlantı altyapısını yerel veya sanal bir sunucuya taşımaktır.
-
+- **Repodaki kod, çalışan exe'lerin kodudur.** Masaüstündeki Destek ve Müşteri exe'leri (20 Ağustos 2026, sürüm 1.46.1) bu kodla derlenmiştir. 1 Aralık'taki aktarma değişikliği (7f02f55) test edilmediği için geri alınmıştır.
+- **Uygulama bugün tamamen HopToDesk sunucularıyla çalışıyor:** Sunucu listesi, sinyal ve aktarma için HopToDesk kullanılıyor. Kendi sunucumuz ve eski Oracle sunucusu exe'lerde yoktur.
 - **Sunucu paketi (`selfhost/`) taslaktır.** Gerçek bir sunucuya kurulmadı, uçtan uca test edilmedi.
-- **Canlıya çıkmadan önce Bölüm 7'deki K1–K5 maddeleri çözülmelidir.**
+- **Canlıya çıkmadan önce** Bölüm 9'daki kritik maddeler çözülmelidir.
 - **Test edilen:** Sinyal sunucusu Node.js 24.17 ve ws 8.23.1 ile yerelde çalıştırıldı. Mesaj iletimi ve sağlık kontrolü çalıştı; K1 açığı da bu testte doğrulandı.
-- **Yalnızca okunarak incelenen:** coturn, nginx, Docker, betikler, CI ve istemci kodu. Bu çalışmada istemci derlenmedi.
+- **Okunarak incelenen:** Exe'lerin içeriği, kaynak kod, destek bilgisayarındaki bağlantı kayıtları, coturn, nginx, Docker, betikler ve CI.
 
-## 2. Mimari
+## 2. Bugünkü ve hedeflenen yapı
 
-| Bileşen | Görevi | Teknoloji | Dışarıya açık port |
-|---|---|---|---|
-| API | İstemciye sunucu listesini verir (`api.json`) | nginx, statik JSON | 443/TCP |
-| Sinyal | İki istemciyi ID ile buluşturur | Node.js + ws (WebSocket) | 443/TCP (nginx üzerinden) |
-| Aktarma | Doğrudan bağlantı kurulamazsa oturum verisini taşır; dış IP'yi bildirir | coturn (TURN/STUN) | 3478, 5349 ve aktarma aralığı |
-| İstemci | Destek ve Müşteri uygulamaları | Rust + Sciter (Windows) | Yok |
+| Bileşen | Bugün (çalışan exe) | Hedef (kendi sunucumuz) |
+|---|---|---|
+| Sunucu listesi (API) | `https://api.hoptodesk.com/` | `https://api.<alan-adı>/` (nginx, statik `api.json`) |
+| Sinyal | `ws://signal.hoptodesk.com:80`, **şifrelemesiz** (Ç1) | `wss://signal.<alan-adı>:443` (Node.js + ws, nginx) |
+| Aktarma (TURN) | `turn-eu.hoptodesk.com:443` (TCP) | coturn, TCP 3478 ve TLS 5349 |
+| Güncelleme ve panel | HopToDesk adresleri; güncelleme penceresi kapalı (Ç5) | Kullanılmayacaksa kapalı kalmalı |
+| Veritabanı | Yok | Yok |
 
-Bağlantı sırası: istemci API'den listeyi alır, sinyal sunucusuna bağlanır, önce doğrudan bağlantıyı dener, olmazsa coturn üzerinden bağlanır. Görüntü ve klavye/fare verisi sinyal sunucusundan geçmez.
+Bağlantı sırası: istemci API'den sunucu listesini alır, sinyal sunucusunda karşı tarafı bulur, önce doğrudan bağlanmayı dener, olmazsa aktarma sunucusunu kullanır. Görüntü ve klavye/fare verisi sinyal sunucusundan geçmez. **Kayıtlarda doğrudan bağlantı hiç kurulamadığı için** kapasite planı, her oturumun aktarma sunucusundan geçeceği varsayılarak yapılmalıdır.
 
-**Veritabanı, Redis, PHP, IIS veya ekran kartı gerekmez.** Sinyal sunucusu bağlı istemcileri yalnızca bellekte tutar.
+## 3. Çalışan exe'yi kendi sunucumuza bağlamak
 
-## 3. İşletim sistemi ve donanım
+**Temel kural:** Destek ve Müşteri tarafı **aynı sinyal sunucusunu** kullanmalıdır. Biri HopToDesk'te, diğeri bizim sunucumuzdaysa birbirlerini bulamazlar. Bu nedenle tüm müşteri bilgisayarları da yeni ayara geçmelidir.
 
-**Önerilen işletim sistemi: Ubuntu Server 24.04 LTS, 64 bit, masaüstü arayüzü olmadan.** Standart güvenlik desteği Mayıs 2029'a kadar sürer. 26.04 LTS (Mayıs 2031) de kullanılabilir. Kurulum belgeleri 24.04'e göre yazıldığı için 26.04'te ayrıca test edilmelidir.
+| Yöntem | Nasıl | Ne zaman |
+|---|---|---|
+| A. Yeniden derleme (önerilen) | `ARMADA_API_URL=https://api.<alan-adı>/` tanımlanıp `scripts\build-portable.bat` çalıştırılır. Kodun geri kalanı değişmez; tüm müşterilere yeni Müşteri exe'si verilir | Canlı geçiş |
+| B. Yerel `api.json` | Dosya `%APPDATA%\ArmadaRemote-Destek\config\api.json` ve `%APPDATA%\ArmadaRemote-Musteri\config\api.json` konumlarına konur; istemci önce bu dosyayı okur. Derleme gerekmez | Pilot, az sayıda bilgisayar |
+| C. Arayüzden ayar | Ayarlar → "Choose Network" → "Custom Network Settings" alanına API adresi girilir (`custom-api-url`). Kodda var, arayüzde denenmedi | Pilot |
 
-Aşağıdaki değerler başlangıç tahminidir, yük testiyle doğrulanmalıdır:
+- **`ARMADA_TURN_SERVER` ve `custom-turn-server` kullanılmamalıdır.** Parola exe'ye veya ayara gömülür. TURN bilgisi `api.json` içinde zaten bulunur.
+- **Geçişten sonra uygulama yeniden başlatılmalıdır.** İstemci son seçtiği sinyal adresini ve API önbelleğini ayar dosyasında saklıyor (`rendezvous_server`, `api-cache`). Yeni adrese geçtiği kayıtlardan doğrulanmalıdır.
+- `build-portable.bat` çıktıyı masaüstüne de kopyalar. Çalışan exe'lerin üzerine yazmaması için önce yedek alınmalıdır.
+
+## 4. Çalışan kodun sunucudan beklentileri
+
+- **`api.json` biçimi:** `rendezvousssl` (`host`, `port`) ve `turnservers` listesi (`protocol`: `turn` veya `turn-tls`, `host`, `port`, `username`, `password`). Port değerleri metin olarak yazılır.
+- **Şifrelemesiz sinyal adresi eklenmemeli:** `api.json` içine `rendezvous` anahtarı **konmamalıdır**. İstemci adresleri gecikmeye göre seçip kaydediyor. Bugün HopToDesk'te seçilen hep şifrelemesiz adres oluyor (Ç1). Repodaki `api.json` bu kurala uyuyor.
+- **Sürüm bilgisi gerekmez:** `winversion` gibi sürüm alanları gerekmez; güncelleme penceresi bu sürümde kapalı.
+- **Sinyal:** `wss://` üzerinden `?user=<ID>` parametresiyle bağlanılır. Mesaj türleri `one-to-one` ve `one-to-self`'tir. İstemci sertifikayı doğruladığı için geçerli bir TLS sertifikası gerekir.
+- **Aktarma:** İstemci yalnızca **TCP** üzerinden aktarma ister (RFC 6062).
+  - İlk denemede listedeki **ilk sunucu tek başına** kullanılır. O sunucu aktarma açamazsa diğerleri denenmez (Ç3).
+  - Bu yüzden ilk sıradaki sunucu en güvenilir olan olmalıdır.
+  - Aynı makinedeki `turn` ve `turn-tls` kayıtları birbirinin yedeği değildir.
+- **Müşteri ağları:** HopToDesk aktarma için 443 portunu kullanıyor. Bizim 3478 ve 5349 portlarımız bazı kurumsal ağlarda kapalı olabilir. Gerekirse TLS üzerinden TURN, ikinci bir IP adresiyle 443 portunda sunulmalıdır (nginx 443'ü kullandığı için).
+
+## 5. İşletim sistemi ve donanım
+
+**Önerilen işletim sistemi: Ubuntu Server 24.04 LTS, 64 bit, masaüstü arayüzü olmadan.** Standart güvenlik desteği Mayıs 2029'a kadar sürer. 26.04 LTS (Mayıs 2031) de kullanılabilir, ancak kurulum belgeleri 24.04'e göre yazıldığı için ayrıca test edilmelidir.
 
 | Kaynak | Test / pilot | Canlı başlangıç |
 |---|---|---|
@@ -36,32 +59,30 @@ Aşağıdaki değerler başlangıç tahminidir, yük testiyle doğrulanmalıdır
 | Bellek | 4 GB | 8 GB |
 | Disk | 40 GB SSD | 60–80 GB SSD |
 | Ağ kartı | 1 Gbps | 1 Gbps |
-| İnternet | 20 Mbps simetrik | Aşağıdaki hesaba göre |
+| İnternet | 20 Mbps simetrik | Eşzamanlı oturum sayısına göre |
 | IP | Sabit genel IPv4 | Sabit genel IPv4 |
 
-**Bant genişliği:** Aktarmalı oturum başına 1–5 Mbps varsayılmıştır. Sunucu bu veriyi hem alır hem gönderir. Örneğin 10 oturum için indirme ve yükleme yönlerinin her birinde 10–50 Mbps ayrılmalıdır. Ofiste genellikle yükleme hızı darboğaz olur.
-
-### Yerel ve sanal sunucu seçenekleri
+Değerler başlangıç tahminidir, yük testiyle doğrulanmalıdır. Aktarmalı oturum başına 1–5 Mbps varsayılmıştır. Sunucu bu veriyi hem alır hem gönderir: 10 oturum için **indirme ve yükleme yönlerinin her birinde** 10–50 Mbps gerekir.
 
 | Seçenek | Gerekenler | Dikkat edilecekler |
 |---|---|---|
 | Ofiste fiziksel sunucu | Ubuntu kurulu makine, UPS, sabit genel IP, port yönlendirme | Elektrik veya hat kesilirse hizmet durur |
-| Ofiste sanal sunucu | Hyper-V, Proxmox VE veya VMware ESXi üzerinde Ubuntu sanal makinesi | Köprü (bridged/external) ağ, sabit iç IP, ana makineyle otomatik başlama |
+| Ofiste sanal sunucu | Hyper-V, Proxmox VE veya VMware ESXi üzerinde Ubuntu | Köprü (bridged/external) ağ, sabit iç IP, ana makineyle otomatik başlama |
 | Veri merkezinde VPS | Türkiye lokasyonu, sabit IPv4, yeterli trafik | Sağlayıcının güvenlik duvarında da aynı portlar açılmalı |
 
-Ofis seçeneklerinde şunlar kontrol edilmelidir:
+Ofis seçeneklerinde dikkat edilecekler:
 
-- **Hat CGNAT arkasında olmamalıdır.** Öyleyse port yönlendirme çalışmaz; operatörden gerçek genel IP alınmalıdır.
+- **Hat CGNAT arkasında olmamalıdır.** Öyleyse dışarıdan erişilemez; operatörden gerçek genel IP alınmalıdır.
 - NAT arkasında coturn için `external-ip=GENEL_IP/IC_IP` tanımlanmalıdır.
-- Sunucuyla aynı ağdaki destek bilgisayarlarının sunucuya genel adresten erişimi (hairpin NAT) test edilmelidir. coturn ayarı özel IP'lere aktarmayı engellediği için ofis içi aktarma da ayrıca denenmelidir.
+- coturn ayarı özel IP'lere aktarmayı engellediği için ofis içi destek bilgisayarlarından erişim (hairpin NAT) ayrıca test edilmelidir.
 - Sunucu ofis ağından ayrı bir VLAN veya DMZ'de olmalıdır.
 
-## 4. Sunucuda kullanılacak yazılımlar
+## 6. Sunucuda kullanılacak yazılımlar
 
 | Yazılım | Sürüm | Görevi |
 |---|---|---|
 | coturn | 4.17.0 veya üstü, sürümü sabitlenmiş | TURN/STUN. Ubuntu 24.04 deposundaki 4.6.1 için K2'ye bakın |
-| Node.js | 24 LTS | Sinyal sunucusu. 18 ve 20'nin desteği bitti |
+| Node.js | 24 LTS | Sinyal sunucusu. 18 ve 20'nin desteği bitti; Ubuntu'nun `nodejs` paketi 18 serisidir |
 | ws (npm) | 8.x, kilit dosyasıyla | WebSocket kütüphanesi; tek npm bağımlılığı |
 | nginx | Ubuntu deposundaki güncel paket | TLS, `api.json` sunumu, WebSocket yönlendirme |
 | certbot | Güncel | Let's Encrypt sertifikası ve yenileme |
@@ -69,9 +90,7 @@ Ofis seçeneklerinde şunlar kontrol edilmelidir:
 | ufw, fail2ban, unattended-upgrades | Ubuntu deposu | Güvenlik duvarı, SSH koruması, güvenlik güncellemeleri |
 | Docker Engine + Compose | İsteğe bağlı | Alternatif kurulum; şu an çalışmıyor (K8) |
 
-Node.js'i Ubuntu 24.04'ün `nodejs` paketinden kurmayın; 18 serisi gelir. 24 LTS'i güvenilir bir kaynaktan kurun.
-
-## 5. Ağ, alan adı ve sertifika
+## 7. Ağ, alan adı ve sertifika
 
 | Port | Protokol | Amaç | Erişim |
 |---|---|---|---|
@@ -83,103 +102,100 @@ Node.js'i Ubuntu 24.04'ün `nodejs` paketinden kurmayın; 18 serisi gelir. 24 LT
 | 22 | TCP | SSH yönetimi | Yalnızca VPN veya ofis IP'si, anahtarla |
 | 21118 | TCP | Sinyal sunucusu (yerel) | **Dışarıya kapalı** |
 
-**Düzeltme:** Önceki uzun raporlarda aktarma aralığı yalnızca UDP yazılmıştı. İstemci aktarmayı TCP ile ister (`libs/turn/src/client/mod.rs`, `PROTO_TCP`), coturn'a da TCP ile bağlanır. Bu yüzden **aralıkta TCP zorunludur**. Mevcut istemci UDP portlarını kullanmaz; UDP aktarma ileride eklenirse gerekir.
+- **Kullanılmayan portlar:** Çalışan istemci UDP portlarını kullanmaz. Repodaki ufw betiği UDP portlarını da açıyor; bunlar kapatılabilir.
+- **Aktarma aralığı:** Aralık daraltılabilir, ancak `turnserver.conf`, ufw ve modem/bulut kuralları aynı olmalıdır. Eski bir kurulumda coturn'un `min-port` ayarına uymadığı görülmüştü; kurulumda gerçekte verilen port loglardan doğrulanmalıdır.
+- **DNS:** `api.`, `signal.` ve `turn.` alt alan adları için A kaydı gerekir. IPv6 yapılandırılmadıysa AAAA kaydı eklenmemelidir.
+- **Sertifika:** Üç ad için de geçerli TLS sertifikası gerekir.
 
-Aralık daraltılabilir; `turnserver.conf`, ufw ve modem/bulut kuralları aynı olmalıdır. Eski aktarma kurulumunda coturn'un `min-port` ayarına uymadığı görülmüştü. Kurulumda **gerçekte verilen aktarma portu loglardan doğrulanmalıdır**; tüm portları açmak çözüm değildir.
-
-- **DNS:** `api.`, `signal.` ve `turn.` alt alan adları için A kaydı. Sunucu IPv6 için yapılandırılmadıysa AAAA kaydı eklenmemelidir.
-- **Sertifika:** Üç ad için de geçerli TLS sertifikası gerekir. İstemci, sinyal bağlantısında sertifikayı doğrular.
-
-## 6. İstemci teknolojileri ve derleme ortamı
+## 8. İstemci teknolojileri ve derleme ortamı
 
 | Alan | Kullanılan |
 |---|---|
 | Dil ve arayüz | Rust 2021, Sciter (TIScript). `flutter/` masaüstü derlemesinde kullanılmaz |
-| Ekran ve görüntü | DXGI; VP8/VP9; `hwcodec` ile H.264/H.265 (FFmpeg) |
+| Ekran ve görüntü | DXGI; VP8 (varsayılan) ve VP9; ekran kartıyla H.264/H.265 (NVENC, QSV, AMF; FFmpeg) |
 | Ses ve protokol | Opus; Protobuf |
-| Ağ | Tokio, tokio-tungstenite, native-tls/rustls, değiştirilmiş TURN/STUN kütüphaneleri |
-| İşletim sistemi | 64 bit Windows |
+| Ağ | Tokio, WebSocket, TLS, TCP üzerinden TURN/STUN, UPnP |
+| Dağıtım | Tek dosyalık başlatıcı; rol exe adından belirlenir; yönetici izni (UAC) ister |
 
 Derleme makinesinde gerekenler:
 
-- Windows x64, Visual Studio C++ (MSVC) araçları ve Windows SDK. Betiklerdeki Visual Studio yolu (`Visual Studio\18\Community`) makineye göre değiştirilmelidir.
-- Rust: `Cargo.toml` en az 1.75 ister. Geliştirme makinesinde 1.96.0 kurulu, CI 1.75 kullanıyor. Ekip tek bir sürüm seçip sabitlemelidir.
-- LLVM/libclang ve `LIBCLANG_PATH`. `libs/scrap/generated/` repoda yoktur, derlemede üretilir; bindgen hata verirse derleme betiği LLVM 18 önerir.
+- Windows x64, Visual Studio C++ (MSVC) araçları ve Windows SDK. Betiklerdeki `Visual Studio\18\Community` yolu makineye göre değiştirilmelidir.
+- Rust: en az 1.75. Çalışan exe'ler 1.96.0 ile derlendi; CI 1.75 kullanıyor. Ekip tek bir sürüm seçmelidir.
+- LLVM/libclang ve `LIBCLANG_PATH`. `libs/scrap/generated/` repoda yoktur, derlemede üretilir.
 - `C:\vcpkg` içinde `x64-windows-static` için libvpx, libyuv, opus ve `ffmpeg[avcodec,avformat,swscale,swresample,nvcodec,amf,qsv]`.
-- Sciter: `packfolder.exe` `target/` içinde; `sciter.dll` **hem proje kökünde hem `target/` içinde** olmalıdır. Bu dosyalar repoda yoktur. İndirme adresi ve SDK commit'i `.github/workflows/build.yml` içindedir.
-- Python 3 ve `pip install brotli` (tek dosyalık exe için).
-
-Destek ve Müşteri exe'lerini `scripts\build-portable.bat` üretir; çıktıyı masaüstüne de kopyalar. Aşağıdaki değişkenler **aynı komut penceresinde, betikten önce** tanımlanmalıdır:
+- Sciter: `target/packfolder.exe`. `sciter.dll` **hem proje kökünde hem `target/` içinde** bulunmalıdır; bu dosyalar repoda yoktur.
+- Python 3 ve `pip install brotli`.
 
 | Değişken | Amaç | Tanımlanmazsa |
 |---|---|---|
-| `ARMADA_API_URL` | Sunucu listesi adresi (sonunda `/` ile) | `api.hoptodesk.com` kullanılır |
-| `ARMADA_TURN_SERVER` | İsteğe bağlı; `HOST:PORT:KULLANICI:PAROLA`. Parola exe'ye gömülür (K3) | API'deki tüm TURN sunucuları aynı anda denenir |
-| `ARMADA_UPDATE_WIN64` / `WIN32` / `ARM64` | Güncelleme dosyası adresi | HopToDesk adresi kullanılır (K4) |
+| `ARMADA_API_URL` | Sunucu listesi adresi (sonunda `/`) | `api.hoptodesk.com` kullanılır |
+| `ARMADA_TURN_SERVER` | `HOST:PORT:KULLANICI:PAROLA`. **Önerilmez** | Yalnızca API'deki TURN listesi kullanılır |
+| `ARMADA_UPDATE_WIN64` / `WIN32` / `ARM64` | Güncelleme dosyası adresi | HopToDesk adresi kullanılır (Ç5) |
 | `ARMADA_DASHBOARD_URL` / `ARMADA_DASHBOARD_WS` | Yönetim paneli adresleri | HopToDesk adresi kullanılır |
 
-Yönetim paneli (`dashboard.`) ve güncelleme (`download.`) sunucuları pakette **yoktur**. Kullanılacaksa ayrıca geliştirilmeli, kullanılmayacaksa istemcide kapatılmalıdır.
+## 9. Açık bulgular
 
-## 7. Açık bulgular
+### Çalışan exe'de (istemci)
 
-### Kritik: canlıya çıkmadan çözülmeli
+| No | Bulgu | Önem | Yapılması gereken |
+|---|---|---|---|
+| Ç1 | **Sinyal bağlantısı şifrelemesiz.** İstemci adresleri gecikmeye göre seçip kaydediyor. Kayıtlardaki 116 bağlantının tamamı `ws://signal.hoptodesk.com:80` adresinden geçti. Oturum içeriği uçtan uca şifreli, ancak ID'ler, IP adresleri ve anahtar değişimi açıkta. | Kritik | Kendi sunucumuzda `api.json`'a yalnızca `rendezvousssl` koymak. HopToDesk'te kaldıkça şifreli adresin seçilmesi için istemci değişikliği gerekir |
+| Ç2 | **Doğrudan bağlantı kurulamıyor:** kayıtlarda 6 denemenin hiçbiri başarılı olmadı (aynı ağdakiler dahil). | Yüksek | Nedeni incelenmeli; o zamana kadar tüm oturumlar aktarma sunucusundan geçecek şekilde plan yapılmalı |
+| Ç3 | **Aktarmada yedeğe geçilmiyor:** İlk sunucu aktarma açamazsa diğerleri denenmiyor. | Yüksek | İstemci değişikliği gerekir. 7f02f55'teki deneme geri alındı; derlenmiş hali `dist\deneme-7f02f55-test-edilmedi` içinde, test edilmedi |
+| Ç4 | **Tamamen HopToDesk'e bağlı:** Sunucu listesi, sinyal ve aktarma HopToDesk'te. | Yüksek | Bölüm 3'teki geçiş |
+| Ç5 | **Güncelleme yolu imza doğrulamasız.** Güncelleme penceresi bu sürümde kapalı (`requires_update`, paket adı denetimi). Ancak `--remoteupdate` ile başlatılırsa HopToDesk'in güncelleme dosyası indirilip yönetici yetkisiyle çalıştırılabilir. Ağdan tetikleyen kod bulunamadı. | Orta | Güncelleme kodu kaldırılmalı veya imza doğrulaması eklenmeli |
 
-| No | Bulgu | Yapılması gereken |
-|---|---|---|
-| K1 | **Sinyal sunucusunda kimlik doğrulama yok** (`signal-server/server.js`). Testte aynı ID'yle bağlanan ikinci istemci ilkini düşürdü ve mesajlarını aldı. | ID sahipliğini kriptografik olarak doğrulamak (istemci değişikliği gerekir); bağlantı ve mesaj hızı sınırı eklemek |
-| K2 | **Ubuntu 24.04'teki coturn 4.6.1 eski.** 2026 açıklarının düzeltmeleri 4.12.0–4.17.0 sürümlerinde. Ubuntu'nun bunları 4.6.1'e uygulayıp uygulamadığı doğrulanamadı. | Düzeltilmiş ve sabitlenmiş sürüm kullanmak; kurulum günü yeni CVE'leri kontrol etmek |
-| K3 | **TURN parolası ortak ve herkese açık.** `api.json` girişsiz indirilebiliyor; parola exe'ye de gömülebiliyor. Sunucu başkalarınca aktarma için kullanılabilir. | Kimliği doğrulanmış istemciye kısa ömürlü TURN bilgisi vermek; parolayı exe'ye gömmemek |
-| K4 | **Güncelleme dosyası imzası doğrulanmadan yönetici yetkisiyle çalıştırılıyor** (`src/ui.rs`, `run_temp_update`). Varsayılan adres HopToDesk'e ait. | İmza doğrulaması eklenene kadar güncellemeyi kapatmak; exe'leri imzalamak |
-| K5 | **Kapasite 12 aktarma tahsisiyle sınırlı.** `user-quota=12` kullanıcı başınadır ve herkes `armada` kullanıcısını paylaşıyor. | Kullanıcıları ayırmak veya kotayı yük testine göre belirlemek; toplam kotayı ve bant genişliğini de sınırlamak |
+### Sunucu paketinde (`selfhost/`)
 
-Eski Oracle TURN sunucusu **güncel kaynak kodda kullanılmıyor**. Ancak parolası eski exe'lere gömülmüştü ve güvenlik duvarı geniş açılmıştı. Eski exe'ler yenileriyle değiştirilmelidir. Sunucu hâlâ açıksa **parola hemen değiştirilmeli, portlar daraltılmalı** veya sunucu kapatılmalıdır.
+| No | Bulgu | Önem | Yapılması gereken |
+|---|---|---|---|
+| K1 | **Sinyal sunucusunda kimlik doğrulama yok.** Testte aynı ID'yle bağlanan ikinci istemci ilkini düşürdü ve mesajlarını aldı. | Kritik | ID sahipliği doğrulaması (istemci değişikliği gerekir); bağlantı ve mesaj hızı sınırı |
+| K2 | **Ubuntu 24.04'teki coturn 4.6.1 eski.** 2026 açıklarının düzeltmeleri 4.12.0–4.17.0 sürümlerinde; Ubuntu'nun bunları 4.6.1'e uygulayıp uygulamadığı doğrulanamadı. | Kritik | Düzeltilmiş ve sabitlenmiş sürüm kullanmak; kurulum günü yeni açıkları kontrol etmek |
+| K3 | **TURN parolası ortak ve herkese açık.** Çalışan istemci TURN bilgisini `api.json`'dan alıyor; bu dosya girişsiz indirilebiliyor. Sunucumuz başkalarınca aktarma için kullanılabilir. | Kritik | Kısa ömürlü erişim bilgisi vermek (istemci değişikliği gerekir); o zamana kadar kota ve trafik sınırı |
+| K5 | **Kapasite 12 aktarma tahsisiyle sınırlı.** `user-quota=12` kullanıcı başınadır ve herkes `armada` kullanıcısını paylaşıyor. Doğrudan bağlantı kurulamadığı için her oturum bir tahsis kullanır. | Kritik | Kotayı yük testine göre belirlemek; toplam kota ve bant genişliği sınırı koymak |
+| K6 | nginx ayarı henüz alınmamış sertifikaları gösteriyor; bu yüzden ilk `certbot --nginx` adımı başarısız olur. `turn` için `--standalone` komutu nginx 80. portu kullanırken çalışmaz. | Yüksek | Önce HTTP ile webroot üzerinden sertifika almak, sertifika yollarını eşleştirmek, `certbot renew --dry-run` ile test etmek |
+| K7 | coturn servis kullanıcısı Let's Encrypt özel anahtarını okuyamayabilir; sertifika yenilenince coturn yeniden yüklenmiyor. | Yüksek | Sınırlı izinle kopyalayan ve servisi yeniden yükleyen bir certbot deploy hook'u eklemek |
+| K8 | Docker'da nginx `127.0.0.1:21118` adresine gidiyor; bu adres sinyal konteyneri değil. `.env` değerleri kullanılmıyor; coturn `latest` sürümünde, Node imajı 20. | Yüksek | `signal:21118` kullanmak, ayarları şablondan üretmek, sürümleri sabitlemek |
+| K9 | `build-selfhost.bat` `packui`, `hwcodec` ve `crt-static` olmadan derliyor ve Destek/Müşteri exe'lerini üretmiyor. Ayrıca `ARMADA_TURN_SERVER` ile parolayı exe'ye gömüyor. | Yüksek | Yalnızca `ARMADA_API_URL` tanımlayıp `build-portable.bat` çağırmak (Bölüm 3, yöntem A) |
+| K10 | CI, `sciter.dll` dosyasını derleme bittikten sonra indiriyor, ama kod onu derleme sırasında kökte arıyor. CI `hwcodec` içermiyor ve portable exe üretmiyor. | Orta | Derlemeden önce köke indirmek; CI'yi yerel derlemeyle eşitlemek |
+| K11 | `backup.sh` hataları gizliyor; yedekte şifrelenmemiş özel anahtar ve parola var. | Orta | Hataları bildirmek, yedeği şifrelemek, geri yükleme testi yapmak |
+| K12 | `healthcheck.sh` sertifika bitişini ve gerçek TURN aktarmasını kontrol etmiyor. | Orta | Bu kontrolleri ve dışarıdan izlemeyi eklemek |
+| K13 | Sinyal sunucusu tek süreç, yedeği yok; ID'leri logluyor. | Orta | Log saklama süresini belirlemek; yedekliliği değerlendirmek |
+| K14 | coturn'da özel IPv4 ağları engelli, IPv6 için eşdeğer kural yok. | Orta | IPv6'yı kapatmak veya özel IPv6 aralıklarını engellemek |
+| K15 | Arayüzde ve varsayılan adreslerde HopToDesk bağlantıları duruyor. | Düşük | Temizlemek |
 
-### Yüksek: kurulumu veya işletimi engeller
+Önceki sürümdeki K4 (güncelleme), çalışan koda göre yeniden değerlendirilip Ç5 olarak orta seviyeye indirildi.
 
-| No | Bulgu | Yapılması gereken |
-|---|---|---|
-| K6 | nginx ayarı henüz alınmamış sertifikaları gösterdiği için ilk `certbot --nginx` adımı başarısız olur. Komut, `api` ve `signal` için tek sertifika alır ama ayar iki ayrı klasör bekler. `turn` için `--standalone`, nginx 80. portu kullanırken çalışmaz. | Önce yalnızca HTTP ayarıyla webroot üzerinden sertifika almak, yolları eşleştirmek, `certbot renew --dry-run` ile test etmek |
-| K7 | coturn servis kullanıcısı Let's Encrypt özel anahtarını okuyamayabilir. Yenilemeden sonra coturn'u yenileyen adım yok. | Sınırlı izinle kopyalayan ve servisi yenileyen bir certbot deploy hook'u eklemek |
-| K8 | Docker'da nginx `127.0.0.1:21118` adresine gidiyor; bu adres sinyal konteyneri değildir. Compose `.env` değerlerini ayarlara aktarmıyor, coturn `latest`, Node imajı 20. | `signal:21118` kullanmak, ayarları şablondan üretmek, desteklenen sürümleri sabitlemek |
-| K9 | `build-selfhost.bat` `packui`, `hwcodec` ve `crt-static` ayarlarını kullanmıyor; Destek/Müşteri exe'lerini üretmiyor. | Değişkenleri tanımlayıp `build-portable.bat` betiğini çağırmak |
-| K10 | CI, `sciter.dll` dosyasını derlemeden sonra `dist/` içine indiriyor; kod onu derleme sırasında kökte arıyor. CI `hwcodec` içermiyor ve portable exe üretmiyor. | Dosyayı derlemeden önce köke indirmek, CI'yi yerel derlemeyle eşitlemek |
+**Değerlendirme:** K1, K3 ve Ç3'ün kalıcı çözümü istemci kodunda değişiklik gerektirir; bu da yeni exe'lerin test edilip dağıtılması demektir. Yalnızca sunucu tarafıyla Ç1, Ç4, K2, K5–K9 ve K11–K14 çözülebilir.
 
-### Orta
+**Eski exe'ler:** Eski Oracle aktarma sunucusu çalışan exe'lerde yoktur. Ancak 20 Ağustos'tan önceki exe'lere parolası gömülmüştü. Bu exe'ler değiştirilmeli; sunucu hâlâ açıksa parolası değiştirilmeli ve portları daraltılmalı ya da sunucu kapatılmalıdır.
 
-| No | Bulgu | Yapılması gereken |
-|---|---|---|
-| K11 | `backup.sh` hataları gizliyor; şifrelenmemiş yedekte özel anahtar ve parola bulunuyor. | Hatayı bildirmek, yedeği şifrelemek, geri yükleme testi yapmak |
-| K12 | `healthcheck.sh` sertifika bitişini ve gerçek TURN aktarmasını kontrol etmiyor. | Bu kontrolleri ve dışarıdan izlemeyi eklemek |
-| K13 | Sinyal sunucusu tek süreç, yedeği yok ve istemci ID'lerini logluyor. | Log saklama süresini belirlemek; yedeklilik ihtiyacını değerlendirmek |
-| K14 | coturn'da özel IPv4 ağları engelli, IPv6 için eşdeğer kural yok. | IPv6'yı kapatmak veya özel IPv6 aralıklarını da engellemek |
-| K15 | Arayüzde ve varsayılan adreslerde HopToDesk bağlantıları duruyor. İstemci, önbellekteki eski sunucu listesini de kullanabilir. | Bağlantıları temizlemek; güncellenen istemcide ağ trafiğini ve önbellek geçişini test etmek |
+**Lisans:** Proje AGPL-3.0 lisanslıdır. Exe'nin müşterilere verilmesi kaynak kodu sunma yükümlülüğü doğurabilir; dağıtımdan önce hukuki görüş alınmalıdır. Sciter'ın lisans koşulları da kontrol edilmelidir.
 
-**Lisans:** Proje AGPL-3.0 lisanslıdır. Exe'nin müşterilere verilmesi, kaynak kodu sunma yükümlülüğü doğurabilir. Özel repo tek başına bu yükümlülüğü karşılamaz; dağıtımdan önce hukuki görüş alınmalıdır. Sciter'ın lisans koşulları da kontrol edilmelidir.
+## 10. Kabul kontrol listesi
 
-## 8. Kabul kontrol listesi
+1. Kritik maddeler kapatıldı veya kabul edilen risk olarak yazılı onaylandı.
+2. Dışarıdan yalnızca Bölüm 7'deki portlar açık; 21118 kapalı; SSH kısıtlı.
+3. Üç sertifika geçerli; yenileme testi yapıldı ve coturn yeni sertifikayı kullanıyor.
+4. Destek ve Müşteri aynı sunucuya bağlanıyor. Kayıtlarda yalnızca `wss://` sinyal adresi ve kendi aktarma sunucumuz görülüyor; HopToDesk adresi yok.
+5. Farklı operatörlerde, mobil hatta, ofis içinde ve **kurumsal güvenlik duvarı arkasında** bağlantı test edildi.
+6. Aktarma sunucusu kapatıldığında uygulamanın nasıl davrandığı denendi ve kayıt altına alındı (Ç3).
+7. Gecikme ölçüldü; beklenen eşzamanlı oturum sayısıyla yük testi yapıldı.
+8. Temiz bir makinede repodan derleme yapıldı; çalışan exe'lerle aynı özellikler doğrulandı.
+9. Sunucu yeniden başlatıldı; yedek başka bir makineye geri yüklendi.
 
-1. K1–K5 kapatıldı; eski TURN sunucusu güvenli hale getirildi veya kapatıldı.
-2. Dışarıdan yalnızca Bölüm 5'teki portlar açık; 21118 kapalı, SSH kısıtlı.
-3. Üç sertifika geçerli; yenileme testi ve coturn'un yeni sertifikayı kullanması doğrulandı.
-4. Farklı operatörlerde, mobil hatta ve ofis içinde bağlantı test edildi; aktarma ayrıca zorlanarak denendi.
-5. Aktarmanın kendi coturn sunucumuzdan geçtiği ve verilen portun izin verilen aralıkta olduğu loglardan görüldü.
-6. Gecikme ölçüldü. Önceki raporlardaki 30–80 ms değeri **ölçüm değil, hedeftir**.
-7. Beklenen eşzamanlı oturum sayısıyla yük testi yapıldı; CPU, bellek ve bant genişliği kaydedildi.
-8. Temiz bir makinede repodan derleme yapıldı; istemcinin HopToDesk'e bağlanmadığı ağ kaydıyla doğrulandı.
-9. Sunucu yeniden başlatıldı, servislerin açıldığı görüldü; yedek başka bir makineye geri yüklendi.
-
-## 9. Ekipten beklenen kararlar
+## 11. Ekipten beklenen kararlar
 
 1. Sunucu nerede çalışacak: ofiste fiziksel, ofiste sanal veya VPS?
-2. Aynı anda en fazla kaç oturum bekleniyor? Yedek sunucu gerekli mi?
-3. Kurulum yöntemi systemd mi, Docker mı olacak? (Yalnızca biri desteklenmeli.)
-4. K1 ve K3 için hangi kimlik doğrulama yöntemi kullanılacak?
-5. Güncelleme ve yönetim paneli gerekli mi, yoksa kapatılacak mı?
+2. Geçiş yöntemi: yeni exe dağıtımı (A) mı, pilot için yerel ayar (B/C) mı?
+3. Müşteri ağları için TURN'ün 443 portundan sunulması gerekiyor mu?
+4. K1, K3 ve Ç3 için istemci kodu değiştirilecek mi?
+5. Kurulum yöntemi systemd mi, Docker mı?
 6. Sunucunun bakımından, güncellemelerinden ve alarmlarından kim sorumlu olacak?
 
-## 10. Kaynaklar
+## 12. Kaynaklar
 
-- Kurulum dosyaları ve taslak kılavuz: `selfhost/README.md`. Bu belgeyle çeliştiği yerde bu belge esas alınmalıdır.
+- Kurulum dosyaları: `selfhost/README.md`. Bu belgeyle çeliştiği yerde bu belge esas alınmalıdır.
 - [Ubuntu destek tarihleri](https://ubuntu.com/releaseendoflife)
 - [Node.js sürüm takvimi](https://github.com/nodejs/release)
 - [Ubuntu 24.04 coturn paketi](https://packages.ubuntu.com/noble/coturn)

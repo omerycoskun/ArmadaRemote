@@ -2,7 +2,7 @@
 
 Armada Yazılım müşterilerine teknik destek vermek için kullanılan **Windows-only** uzak masaüstü istemcisi.
 
-HopToDesk v1.46.1 fork — bağlantılar HopToDesk relay ağı üzerinden kurulur.
+HopToDesk v1.46.1 fork. Repodaki kod, şu an kullanılan exe'lerin (20 Ağustos 2026) kodudur; bağlantılar HopToDesk sunucuları üzerinden kurulur.
 
 ## Özellikler
 

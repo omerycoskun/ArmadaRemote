@@ -104,43 +104,47 @@ async fn get_server_configs() -> Option<ServerConfigs> {
         });
     }
 
-    // Sirketin kendi relay'i ayarlanmissa listenin basina eklenir; ayarlanmamissa
-    // yalnizca API/api.json icindeki "turnservers" listesi kullanilir.
-    if let Some(company) = company_turn_server() {
-        turn_servers.insert(0, company);
-        log::info!("[turn] Custom company TURN server prepended (primary relay)");
+    // ArmadaRemote: sirketin KENDI TURN relay sunucusu (Turkiye'de, ofis Windows
+    // makinesinde coturn). Once Config ayarina ("custom-turn-server") bakilir; yoksa
+    // asagidaki GOMULU varsayilan kullanilir. Bu sunucu listenin BASINA eklenir ki
+    // ONCE o (yakin/hizli) denensin -> dusuk gecikme. Bos ise davranis degismez.
+    //
+    // GUVENLIK: Gomulu duz-metin TURN parolasi KALDIRILDI (binary'den kolayca cikarilabilir).
+    // Oncelik: (1) calisma-ani "custom-turn-server" secenegi, (2) derleme-ani ARMADA_TURN_SERVER,
+    // (3) API/api.json icindeki "turnservers" listesi. Hicbiri yoksa sirket relay'i eklenmez.
+    // Format: "HOST:PORT:KULLANICI:PAROLA"
+    // NOT: Eski gomulu parola ifsa oldu; coturn sunucusunda MUTLAKA degistirilmelidir.
+    const COMPANY_TURN_SERVER: &str = match option_env!("ARMADA_TURN_SERVER") {
+        Some(v) => v,
+        None => "",
+    };
+    {
+        let mut custom = hbb_common::config::Config::get_option("custom-turn-server");
+        if custom.is_empty() {
+            custom = COMPANY_TURN_SERVER.to_string();
+        }
+        let parts: Vec<&str> = custom.split(':').collect();
+        if parts.len() >= 2 && !parts[0].is_empty() && !parts[1].is_empty() {
+            let addr = format!("{}:{}", parts[0], parts[1]);
+            let username = parts.get(2).unwrap_or(&"").to_string();
+            let password = parts.get(3).unwrap_or(&"").to_string();
+            turn_servers.insert(
+                0,
+                TurnConfig {
+                    addr,
+                    username,
+                    password,
+                    tls_config: None,
+                },
+            );
+            log::info!("[turn] Custom company TURN server prepended (primary relay)");
+        }
     }
 
     if !turn_servers.is_empty() {
         log::info!("[turn] Loaded {} TURN servers", turn_servers.len());
     }
     Some(ServerConfigs { turn_servers })
-}
-
-/// Sirketin kendi TURN sunucusu (istege bagli). Kaynak kodda gomulu sunucu YOKTUR.
-/// Oncelik: (1) calisma-ani "custom-turn-server" secenegi, (2) derleme-ani ARMADA_TURN_SERVER.
-/// Format: "HOST:PORT:KULLANICI:PAROLA"
-fn company_turn_server() -> Option<TurnConfig> {
-    let mut custom = Config::get_option("custom-turn-server");
-    if custom.is_empty() {
-        custom = option_env!("ARMADA_TURN_SERVER").unwrap_or("").to_owned();
-    }
-    let parts: Vec<&str> = custom.split(':').collect();
-    if parts.len() < 2 || parts[0].is_empty() || parts[1].is_empty() {
-        return None;
-    }
-    Some(TurnConfig {
-        addr: format!("{}:{}", parts[0], parts[1]),
-        username: parts.get(2).unwrap_or(&"").to_string(),
-        password: parts.get(3).unwrap_or(&"").to_string(),
-        tls_config: None,
-    })
-}
-
-/// Ilk denemede yalnizca sirket relay'i mi kullanilmali? Sirket relay'i ayarli degilse
-/// veya baska aday yoksa hayir: tum sunucular ayni anda denenir.
-fn try_preferred_alone(attempt: usize, candidates: &[&str], preferred: Option<&str>) -> bool {
-    attempt == 0 && candidates.len() > 1 && preferred.is_some() && candidates.first().copied() == preferred
 }
 
 async fn get_turn_servers() -> Option<Vec<TurnConfig>> {
@@ -186,7 +190,6 @@ pub async fn connect_over_turn_servers(
             bail!("empty turn servers!");
         }
 
-        let preferred = company_turn_server().map(|c| c.addr);
         let max_attempts = total_servers.min(5);
         let alloc_timeout = tokio::time::Duration::from_secs(5);
         let phase2_timeout = tokio::time::Duration::from_secs(5);
@@ -199,13 +202,10 @@ pub async fn connect_over_turn_servers(
                 .filter(|c| !excluded.contains(&c.addr))
                 .cloned()
                 .collect();
-            // Sirket relay'i ayarliysa once tek basina denenir; basarisiz olursa asagida
-            // elenir ve kalan sunuculara gecilir.
-            let preferred_only = {
-                let addrs: Vec<&str> = candidates.iter().map(|c| c.addr.as_str()).collect();
-                try_preferred_alone(attempt, &addrs, preferred.as_deref())
-            };
-            if preferred_only {
+            // ArmadaRemote: ilk denemede SADECE ilk sunucuyu (sirket Oracle relay'i,
+            // listeye prepend'li) dene ki oturum YAKIN/HIZLI relay uzerinden kurulsun.
+            // Basarisiz olursa sonraki denemeler digerleriyle (hoptodesk) yaris eder.
+            if attempt == 0 && candidates.len() > 1 {
                 candidates.truncate(1);
             }
             if candidates.is_empty() {
@@ -279,12 +279,6 @@ pub async fn connect_over_turn_servers(
                         "all {} candidate(s) failed to allocate",
                         candidate_count
                     ));
-                    // Yalnizca sirket relay'i denendiyse vazgecme: onu ele, digerlerini dene.
-                    if preferred_only {
-                        log::warn!("[turn] company relay failed to allocate, trying the other servers");
-                        excluded.extend(preferred.clone());
-                        continue;
-                    }
                     break;
                 }
             };
